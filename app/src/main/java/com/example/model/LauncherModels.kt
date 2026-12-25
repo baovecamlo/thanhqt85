@@ -96,7 +96,7 @@ data class LauncherSettings(
     val ringStyle: IconRingStyle = IconRingStyle.GLASS,
     val showDashboardWidgets: Boolean = true,
     val showAppLabels: Boolean = true,
-    val showSearchButton: Boolean = true,
+    val showSearchButton: Boolean = false,
     val quickNotes: String = "",
 )
 

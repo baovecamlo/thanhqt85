@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
@@ -365,13 +364,6 @@ private fun TopStatusRow(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
             ) {
                 if (state.settings.showSearchButton) {
-                    GlassCircleButton(
-                        icon = Icons.Rounded.Mic,
-                        contentDescription = stringResource(R.string.action_voice_search),
-                        tint = GlacierCyan,
-                        onClick = onVoiceSearch,
-                        modifier = Modifier.testTag("home_voice_search_button"),
-                    )
                     GlassCircleButton(
                         icon = Icons.Rounded.Search,
                         contentDescription = stringResource(R.string.action_search),

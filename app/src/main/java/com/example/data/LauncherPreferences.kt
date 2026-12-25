@@ -29,7 +29,7 @@ class LauncherPreferences(private val context: Context) {
             ringStyle = IconRingStyle.fromId(prefs.getString(KEY_RING_STYLE, null)),
             showDashboardWidgets = prefs.getBoolean(KEY_SHOW_WIDGETS, true),
             showAppLabels = prefs.getBoolean(KEY_SHOW_LABELS, true),
-            showSearchButton = prefs.getBoolean(KEY_SHOW_SEARCH, true),
+            showSearchButton = prefs.getBoolean(KEY_SHOW_SEARCH, false),
             quickNotes = prefs.getString(KEY_QUICK_NOTES, "") ?: "",
         )
     }

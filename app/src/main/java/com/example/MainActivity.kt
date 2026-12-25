@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -52,6 +54,8 @@ import com.example.ui.theme.TvOSLauncherTheme
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    private var onRemoteVoiceSearch: (() -> Unit)? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -60,14 +64,42 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             TvOSLauncherTheme {
-                TvOSLauncherRoot()
+                TvOSLauncherRoot(
+                    onRegisterVoiceKeyHandler = { handler -> onRemoteVoiceSearch = handler },
+                )
             }
         }
+    }
+
+    override fun onSearchRequested(): Boolean {
+        val handler = onRemoteVoiceSearch
+        if (handler != null) {
+            handler()
+            return true
+        }
+        return super.onSearchRequested()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (event?.repeatCount == 0 && (
+                keyCode == KeyEvent.KEYCODE_VOICE_ASSIST ||
+                    keyCode == KeyEvent.KEYCODE_ASSIST ||
+                    keyCode == KeyEvent.KEYCODE_SEARCH
+                )
+        ) {
+            val handler = onRemoteVoiceSearch
+            if (handler != null) {
+                handler()
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 }
 
 @Composable
 fun TvOSLauncherRoot(
+    onRegisterVoiceKeyHandler: ((() -> Unit)?) -> Unit = {},
     viewModel: LauncherViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,6 +135,11 @@ fun TvOSLauncherRoot(
         } catch (_: ActivityNotFoundException) {
             viewModel.showNotice(context.getString(R.string.voice_search_unavailable))
         }
+    }
+
+    DisposableEffect(startVoiceSearch) {
+        onRegisterVoiceKeyHandler(startVoiceSearch)
+        onDispose { onRegisterVoiceKeyHandler(null) }
     }
 
     val startGoogleWebSearch: (String) -> Unit = { query ->

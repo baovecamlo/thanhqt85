@@ -495,12 +495,6 @@ fun ControlCenterModal(
                         tint = PureWhite,
                         onClick = { onOpenSystemSetting(Settings.ACTION_SOUND_SETTINGS) },
                     )
-                    ControlCircleAction(
-                        icon = Icons.Rounded.Mic,
-                        label = "Giọng nói",
-                        tint = GlacierCyan,
-                        onClick = onVoiceSearch,
-                    )
                 }
 
                 // Scene Selector
