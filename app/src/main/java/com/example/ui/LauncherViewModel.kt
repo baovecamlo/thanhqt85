@@ -64,22 +64,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun loadAll() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            val apps = repo.loadInstalledApps()
-            val telemetry = repo.readTelemetry()
+            val apps = runCatching { repo.loadInstalledApps() }.getOrDefault(emptyList())
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     allApps = apps,
-                    telemetry = telemetry,
                 )
+            }
+            val telemetry = runCatching { repo.readTelemetry() }.getOrNull()
+            if (telemetry != null) {
+                _uiState.update { it.copy(telemetry = telemetry) }
             }
         }
     }
 
     fun refreshTelemetry() {
         viewModelScope.launch {
-            val telemetry = repo.readTelemetry()
-            _uiState.update { it.copy(telemetry = telemetry) }
+            val telemetry = runCatching { repo.readTelemetry() }.getOrNull()
+            if (telemetry != null) {
+                _uiState.update { it.copy(telemetry = telemetry) }
+            }
         }
     }
 

@@ -131,7 +131,9 @@ class DeviceAppRepository(
         val freeGb = freeBytes / (1024.0 * 1024.0 * 1024.0)
         val totalGb = (totalBytes / (1024.0 * 1024.0 * 1024.0)).coerceAtLeast(1.0)
 
-        val batteryIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val batteryIntent = runCatching {
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
         val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
         val batteryPct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
@@ -197,38 +199,48 @@ class DeviceAppRepository(
         val defaultColor = 0xFF14213DL
         if (drawable == null) return null to defaultColor
 
-        val size = 192
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
+        val size = 128
+        return runCatching {
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
 
-        // Adaptive icons scale cleanly inside circular bounds without clipping corners.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is AdaptiveIconDrawable) {
-            drawable.setBounds(0, 0, size, size)
-            drawable.draw(canvas)
-        } else if (drawable is BitmapDrawable && drawable.bitmap != null) {
-            val src = drawable.bitmap
-            val srcRatio = src.width.toFloat() / max(1, src.height)
-            val dstSize = size
-            val drawW: Int
-            val drawH: Int
-            if (srcRatio > 1f) {
-                drawH = dstSize
-                drawW = (dstSize * srcRatio).toInt()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is AdaptiveIconDrawable) {
+                drawable.setBounds(0, 0, size, size)
+                drawable.draw(canvas)
+            } else if (drawable is BitmapDrawable && drawable.bitmap != null && !drawable.bitmap.isRecycled) {
+                val src = drawable.bitmap
+                val safeBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && src.config == Bitmap.Config.HARDWARE) {
+                    src.copy(Bitmap.Config.ARGB_8888, false)
+                } else {
+                    src
+                }
+                if (safeBitmap != null) {
+                    val srcRatio = safeBitmap.width.toFloat() / max(1, safeBitmap.height)
+                    val dstSize = size
+                    val drawW: Int
+                    val drawH: Int
+                    if (srcRatio > 1f) {
+                        drawH = dstSize
+                        drawW = (dstSize * srcRatio).toInt()
+                    } else {
+                        drawW = dstSize
+                        drawH = (dstSize / max(0.1f, srcRatio)).toInt()
+                    }
+                    val left = (dstSize - drawW) / 2
+                    val top = (dstSize - drawH) / 2
+                    val drawObj = if (safeBitmap !== src) BitmapDrawable(context.resources, safeBitmap) else drawable
+                    drawObj.setBounds(left, top, left + drawW, top + drawH)
+                    drawObj.draw(canvas)
+                    if (safeBitmap !== src) safeBitmap.recycle()
+                }
             } else {
-                drawW = dstSize
-                drawH = (dstSize / max(0.1f, srcRatio)).toInt()
+                drawable.setBounds(0, 0, size, size)
+                drawable.draw(canvas)
             }
-            val left = (dstSize - drawW) / 2
-            val top = (dstSize - drawH) / 2
-            drawable.setBounds(left, top, left + drawW, top + drawH)
-            drawable.draw(canvas)
-        } else {
-            drawable.setBounds(0, 0, size, size)
-            drawable.draw(canvas)
-        }
 
-        val sampled = sampleDominantEdgeColor(bitmap)
-        return bitmap to sampled
+            val sampled = sampleDominantEdgeColor(bitmap)
+            bitmap to sampled
+        }.getOrDefault(null to defaultColor)
     }
 
     private fun sampleDominantEdgeColor(bitmap: Bitmap): Long {

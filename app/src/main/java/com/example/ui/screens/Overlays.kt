@@ -623,8 +623,7 @@ fun PillChoiceChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
-            .onFocusChanged { focused = it.isFocused }
-            .focusable()
+            .onFocusChanged { focused = it.isFocused || it.hasFocus }
             .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(bg)
@@ -730,8 +729,7 @@ fun ScreensaverOverlay(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
-            .clickable(onClick = onDismiss)
-            .focusable(),
+            .clickable(onClick = onDismiss),
     ) {
         SceneBackdrop(
             scene = state.settings.scene,

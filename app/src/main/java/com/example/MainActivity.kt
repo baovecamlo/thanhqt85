@@ -264,7 +264,9 @@ fun TvOSLauncherRoot(
                         onClose = { viewModel.closeOverlay() },
                     )
                 } else {
-                    viewModel.closeOverlay()
+                    LaunchedEffect(overlay.packageName) {
+                        viewModel.closeOverlay()
+                    }
                 }
             }
 

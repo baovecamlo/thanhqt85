@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-debug-apk:
+  build-lite-apk:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,7 +22,6 @@ jobs:
       - name: Check Android SDK and accept licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "ANDROID_HOME=$SDK_ROOT"
           SDKMANAGER=""
           if [ -n "$SDK_ROOT" ] && [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
@@ -31,23 +30,19 @@ jobs:
           fi
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          else
-            echo "sdkmanager not found on PATH; continuing with preinstalled SDK"
           fi
 
-      - name: Ensure debug keystore exists for debug signing
+      - name: Generate temporary signing keystore for release APK
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair \
-              -keystore debug.keystore \
-              -storepass android \
-              -keypass android \
-              -alias androiddebugkey \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          keytool -genkeypair \
+            -keystore "${{ runner.temp }}/tvos-release.jks" \
+            -storepass android \
+            -keypass android \
+            -alias upload \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=tvOS Launcher,O=Community,C=VN"
 
       - name: Set up Gradle fallback if wrapper missing
         id: check_wrapper
@@ -65,17 +60,21 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build Debug APK
+      - name: Build Optimized Lite Release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/tvos-release.jks
+          STORE_PASSWORD: android
+          KEY_PASSWORD: android
         run: |
           if [ "${{ steps.check_wrapper.outputs.has_wrapper }}" = "true" ]; then
-            ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+            ./gradlew :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
           else
-            gradle :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+            gradle :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
           fi
 
-      - name: Upload APK artifact
+      - name: Upload Lite APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tvOS-Launcher-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: tvOS-Launcher-lite-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

@@ -82,7 +82,7 @@ fun CircularAppTile(
         verticalArrangement = Arrangement.Top,
         modifier = modifier
             .widthIn(min = iconDiameter + 12.dp, max = iconDiameter + 28.dp)
-            .onFocusChanged { isFocused = it.isFocused }
+            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyUp && event.key == Key.Menu) {
                     onLongClick()
@@ -91,7 +91,6 @@ fun CircularAppTile(
                     false
                 }
             }
-            .focusable()
             .testTag("app_circle_${app.packageName}")
             .combinedClickable(
                 onClick = onClick,
@@ -106,13 +105,7 @@ fun CircularAppTile(
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                }
-                .shadow(
-                    elevation = if (isFocused) 18.dp else 8.dp,
-                    shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = 0.55f),
-                    spotColor = if (isFocused) PureWhite.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.6f),
-                ),
+                },
         ) {
             CircularIconVisual(
                 app = app,
@@ -268,8 +261,7 @@ fun CircularUtilityTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .widthIn(min = iconDiameter + 12.dp, max = iconDiameter + 28.dp)
-            .onFocusChanged { isFocused = it.isFocused }
-            .focusable()
+            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .testTag("utility_all_apps_button")
             .combinedClickable(onClick = onClick)
             .padding(vertical = 4.dp, horizontal = 2.dp),

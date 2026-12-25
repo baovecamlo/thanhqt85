@@ -49,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -101,7 +104,10 @@ fun HomeScreen(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(
+                horizontal = if (true) 24.dp else 20.dp,
+                vertical = 16.dp,
+            ),
     ) {
         val isWide = maxWidth >= 600.dp
         val baseIcon = if (isWide) 68.dp else 60.dp
@@ -526,8 +532,7 @@ private fun DashboardWidgetCard(
         borderWidth = if (focused) 2.dp else 1.dp,
         modifier = modifier
             .widthIn(min = 176.dp, max = 230.dp)
-            .onFocusChanged { focused = it.isFocused }
-            .focusable()
+            .onFocusChanged { focused = it.isFocused || it.hasFocus }
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -592,6 +597,14 @@ private fun CircularLiquidGlassDock(
     onOpenAllApps: () -> Unit,
     isWide: Boolean,
 ) {
+    val firstItemFocus = remember { FocusRequester() }
+    LaunchedEffect(isLoading, apps.size) {
+        if (!isLoading) {
+            kotlinx.coroutines.delay(120L)
+            runCatching { firstItemFocus.requestFocus() }
+        }
+    }
+
     LiquidGlassSurface(
         shape = RoundedCornerShape(if (rows == 1) 46.dp else 34.dp),
         borderWidth = 1.2.dp,
@@ -616,7 +629,8 @@ private fun CircularLiquidGlassDock(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                items(apps, key = { it.packageName }) { app ->
+                items(apps.size, key = { apps[it].packageName }) { index ->
+                    val app = apps[index]
                     CircularAppTile(
                         app = app,
                         iconDiameter = iconDiameter,
@@ -624,6 +638,7 @@ private fun CircularLiquidGlassDock(
                         showLabel = showLabels,
                         onClick = { onLaunchApp(app) },
                         onLongClick = { onEditAppIcon(app) },
+                        modifier = if (index == 0) Modifier.focusRequester(firstItemFocus) else Modifier,
                     )
                 }
                 item(key = "utility_all_apps") {
@@ -633,6 +648,7 @@ private fun CircularLiquidGlassDock(
                         ringStyle = ringStyle,
                         showLabel = showLabels,
                         onClick = onOpenAllApps,
+                        modifier = if (apps.isEmpty()) Modifier.focusRequester(firstItemFocus) else Modifier,
                     )
                 }
             }

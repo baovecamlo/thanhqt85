@@ -165,8 +165,7 @@ fun GlassCircleButton(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .scale(scale)
-            .onFocusChanged { focused = it.isFocused }
-            .focusable()
+            .onFocusChanged { focused = it.isFocused || it.hasFocus }
             .size(size)
             .clip(CircleShape)
             .background(bg)
