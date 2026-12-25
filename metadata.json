@@ -1,0 +1,6 @@
+{
+  "name": "tvOS Launcher",
+  "description": "Android TV & Google TV launcher phong cách tvOS 26 với icon ứng dụng hình tròn, dock kính mờ Liquid Glass và tùy chỉnh giao diện.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
